@@ -1,0 +1,11 @@
+build_device/
+build_ipa/
+DerivedData/
+*.ipa
+signing/*.p12
+signing/*.p12.*
+signing/*.pem
+signing/*.keychain-db
+signing/*.mobileprovision
+signing/profile.plist
+.DS_Store
