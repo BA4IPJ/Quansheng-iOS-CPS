@@ -1,4 +1,4 @@
-# QSRadio — 泉盛 UV-K10 Pro iOS 蓝牙写频软件
+# Quansheng-iOS-CPS — 泉盛 UV-K10 Pro iOS 蓝牙写频软件
 
 **English** | [中文](#中文说明) | [README in English → README_EN.md](README_EN.md)
 
@@ -39,7 +39,7 @@
 
 ### 未签名 IPA
 
-Release 中提供 **未签名 IPA**（`QSRadio-x.y.z-unsigned.ipa`），可配合：
+Release 中提供 **未签名 IPA**（`Quansheng-iOS-CPS-x.y.z-unsigned.ipa`），可配合：
 
 - AltStore / SideStore / Sideloadly / TrollStore 等自签工具安装；
 - 或解包后用企业证书 / 超级签重签分发。

@@ -1,4 +1,4 @@
-# QSRadio — Quansheng UV-K10 Pro iOS Bluetooth Programmer
+# Quansheng-iOS-CPS — Quansheng UV-K10 Pro iOS Bluetooth Programmer
 
 [中文说明 → README.md](README.md) | **English**
 
@@ -39,7 +39,7 @@ K5/K8-family firmware sharing the same protocol should work in theory but is not
 
 ### Unsigned IPA
 
-Releases include an **unsigned IPA** (`QSRadio-x.y.z-unsigned.ipa`) that can be installed with:
+Releases include an **unsigned IPA** (`Quansheng-iOS-CPS-x.y.z-unsigned.ipa`) that can be installed with:
 
 - AltStore / SideStore / Sideloadly / TrollStore and similar self-signing tools;
 - Or re-signed with an enterprise certificate for distribution.
