@@ -1,5 +1,7 @@
 # QSRadio — 泉盛 UV-K10 Pro iOS 蓝牙写频软件
 
+**English** | [中文](#中文说明) | [README in English → README_EN.md](README_EN.md)
+
 基于对泉盛官方 Android App（QUANSHENG 1.2.0）的逆向工程，为 **UV-K10 Pro（K8 固件）** 打造的原生 iOS 蓝牙写频 / 参数设置 App。SwiftUI + CoreBluetooth 实现，无需任何第三方依赖。
 
 > 当前版本：0.9.02（未签名为 0.9.02 (1)）

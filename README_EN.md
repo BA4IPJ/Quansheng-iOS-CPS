@@ -1,5 +1,7 @@
 # QSRadio — Quansheng UV-K10 Pro iOS Bluetooth Programmer
 
+[中文说明 → README.md](README.md) | **English**
+
 A native iOS Bluetooth programming / configuration app for the **Quansheng UV-K10 Pro (K8 firmware)**, built by reverse-engineering the official Android app (QUANSHENG 1.2.0). Implemented in SwiftUI + CoreBluetooth with zero third-party dependencies.
 
 > Current version: 0.9.02
