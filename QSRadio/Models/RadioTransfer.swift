@@ -76,11 +76,11 @@ enum RadioTransfer {
     /// 返回 (应用的字段数, 补读失败跳过的字段数)
     static func importDocument(_ data: Data, into controller: RadioController) async throws -> (applied: Int, skipped: Int) {
         guard let doc = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw RadioError.protocolError("文件不是有效的 JSON")
+            throw RadioError.protocolError(L10n.s("error.invalid_json", "文件不是有效的 JSON"))
         }
         let payload = (doc["payload"] as? [String: Any]) ?? doc
         guard let tables = payload["tables"] as? [String: Any] else {
-            throw RadioError.protocolError("JSON 中缺少 tables 数据段")
+            throw RadioError.protocolError(L10n.s("error.no_tables", "JSON 中缺少 tables 数据段"))
         }
         let schema = controller.schema
         let store = controller.store

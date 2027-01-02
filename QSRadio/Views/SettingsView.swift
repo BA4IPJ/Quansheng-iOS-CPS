@@ -68,7 +68,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent(L10n.s("settings.version", "版本"), value: Self.versionText)
                     LabeledContent(L10n.s("device.model", "型号"), value: "UV-K10 Pro (K8)")
-                    LabeledContent(L10n.s("settings.reference", "参考"), value: "泉盛安卓版 1.2.0 (40)")
+                    LabeledContent(L10n.s("settings.reference", "参考"), value: L10n.s("settings.reference_value", "泉盛安卓版 1.2.0 (40)"))
                     Link(destination: URL(string: "https://qsfj.com/support/downloads/11145")!) {
                         Label(L10n.s("settings.official_site", "泉盛官网支持页"), systemImage: "safari")
                     }
@@ -176,8 +176,8 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("隐私政策").font(.title2.bold())
-                Text("更新日期：2027 年 1 月 1 日").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.s("settings.privacy", "隐私政策")).font(.title2.bold())
+                Text(L10n.s("privacy.updated", "更新日期：2027 年 1 月 1 日")).font(.caption).foregroundStyle(.secondary)
                 ForEach(Array(privacySections.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.0).font(.headline)
@@ -193,11 +193,11 @@ struct PrivacyView: View {
 
     private var privacySections: [(String, String)] {
         [
-            ("蓝牙权限", "本应用使用蓝牙低功耗（BLE）连接泉盛对讲机，用于读取/写入信道与参数、握手认证及发送 APRS 数据。扫描结果仅保存在本机，不会上传。"),
-            ("定位权限", "当您启动“定位同步”时，本应用会获取设备位置并编码为 APRS 位置信标通过蓝牙发送给对讲机；支持后台持续定位以保持同步。位置信息不会上传到任何服务器，也不会用于广告。"),
-            ("本地数据", "您保存的模板、日志均存储在本机应用沙盒内，您可随时在设置中清空或删除。"),
-            ("第三方", "本应用不集成第三方统计、广告或推送 SDK，不会向第三方共享您的个人信息。"),
-            ("联系与权限管理", "您可随时在系统“设置 > 隐私与安全性”中收回蓝牙或定位权限。")
+            (L10n.s("privacy_sec.ble_title", "蓝牙权限"), L10n.s("privacy_sec.ble_body", "本应用使用蓝牙低功耗（BLE）连接泉盛对讲机，用于读取/写入信道与参数、握手认证及发送 APRS 数据。扫描结果仅保存在本机，不会上传。")),
+            (L10n.s("privacy_sec.location_title", "定位权限"), L10n.s("privacy_sec.location_body", "当您启动“定位同步”时，本应用会获取设备位置并编码为 APRS 位置信标通过蓝牙发送给对讲机；支持后台持续定位以保持同步。位置信息不会上传到任何服务器，也不会用于广告。")),
+            (L10n.s("privacy_sec.local_title", "本地数据"), L10n.s("privacy_sec.local_body", "您保存的模板、日志均存储在本机应用沙盒内，您可随时在设置中清空或删除。")),
+            (L10n.s("privacy_sec.third_title", "第三方"), L10n.s("privacy_sec.third_body", "本应用不集成第三方统计、广告或推送 SDK，不会向第三方共享您的个人信息。")),
+            (L10n.s("privacy_sec.contact_title", "联系与权限管理"), L10n.s("privacy_sec.contact_body", "您可随时在系统“设置 > 隐私与安全性”中收回蓝牙或定位权限。"))
         ]
     }
 }

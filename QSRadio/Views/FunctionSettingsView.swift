@@ -205,7 +205,7 @@ struct OpenImageView: View {
         List {
             Section {
                 if let bytes {
-                    LabeledContent(L10n.s("imageEdit.length", "数据长度"), value: "\(bytes.count) 字节")
+                    LabeledContent(L10n.s("imageEdit.length", "数据长度"), value: L10n.formatOr("imageEdit.bytes", "{} 字节", ["\(bytes.count)"]))
                     LabeledContent(L10n.s("imageEdit.address", "起始地址"), value: String(format: "0x%05X", addr))
                     Text(bytes.prefix(256).map { String(format: "%02X", $0) }.joined(separator: " "))
                         .font(.caption2.monospaced())

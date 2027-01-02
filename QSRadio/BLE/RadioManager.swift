@@ -28,15 +28,15 @@ enum RadioError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .bluetoothUnavailable: return "蓝牙不可用，请检查蓝牙开关或权限"
-        case .notConnected: return "对讲机未连接"
-        case .notReady: return "蓝牙服务/特征尚未就绪"
-        case .busy: return "上一条请求尚未完成"
-        case let .timeout(t): return String(format: "等待响应超时 (type=%d)", t)
-        case let .writeFailed(s): return "写入失败: \(s)"
-        case let .readMismatch(s): return "读取数据异常: \(s)"
-        case let .protocolError(s): return "协议错误: \(s)"
-        case .cancelled: return "已取消"
+        case .bluetoothUnavailable: return L10n.s("error.bluetooth_unavailable", "蓝牙不可用，请检查蓝牙开关或权限")
+        case .notConnected: return L10n.s("error.not_connected", "对讲机未连接")
+        case .notReady: return L10n.s("error.not_ready", "蓝牙服务/特征尚未就绪")
+        case .busy: return L10n.s("error.busy", "上一条请求尚未完成")
+        case let .timeout(t): return L10n.formatOr("error.timeout", "等待响应超时 (type={})", ["\(t)"])
+        case let .writeFailed(s): return L10n.formatOr("error.write_failed", "写入失败: {}", [s])
+        case let .readMismatch(s): return L10n.formatOr("error.read_mismatch", "读取数据异常: {}", [s])
+        case let .protocolError(s): return L10n.formatOr("error.protocol_error", "协议错误: {}", [s])
+        case .cancelled: return L10n.s("error.cancelled", "已取消")
         }
     }
 }
@@ -68,8 +68,8 @@ final class RadioManager: NSObject, ObservableObject {
     @Published var isConnecting = false
     @Published var isConnected = false
     @Published var isReady = false
-    @Published var statusText = "未连接"
-    @Published var bluetoothStateText = "未知"
+    @Published var statusText: String = L10n.s("status.disconnected", "未连接")
+    @Published var bluetoothStateText: String = L10n.s("status.unknown", "未知")
     @Published var discovered: [DiscoveredDevice] = []
     @Published var connectedName: String?
     /// GATT 发现/就绪的简短状态，直接显示在设备页，便于排查连接问题
@@ -144,20 +144,20 @@ final class RadioManager: NSObject, ObservableObject {
         case .poweredOn:
             break
         case .unauthorized:
-            statusText = "蓝牙权限未授予，请到 设置 → 隐私与安全性 → 蓝牙 中允许本 App"
+            statusText = L10n.s("status.ble_permission", "蓝牙权限未授予，请到 设置 → 隐私与安全性 → 蓝牙 中允许本 App")
             log("蓝牙未授权，无法扫描")
             return
         case .poweredOff:
-            statusText = "请先开启系统蓝牙"
+            statusText = L10n.s("status.open_bluetooth_first", "请先开启系统蓝牙")
             return
         case .unsupported:
-            statusText = "设备不支持蓝牙"
+            statusText = L10n.s("status.ble_unsupported", "设备不支持蓝牙")
             return
         case .unknown, .resetting:
-            statusText = "蓝牙初始化中，请稍后重试"
+            statusText = L10n.s("status.ble_initializing", "蓝牙初始化中，请稍后重试")
             return
         @unknown default:
-            statusText = "蓝牙不可用"
+            statusText = L10n.s("status.ble_unavailable", "蓝牙不可用")
             return
         }
         discovered.removeAll()
@@ -167,7 +167,7 @@ final class RadioManager: NSObject, ObservableObject {
         // Android 端为全量扫描。这里改为不过滤，连接后再通过 GATT 服务/特征匹配。
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
         isScanning = true
-        statusText = "正在扫描附近设备…"
+        statusText = L10n.s("device.scanning", "正在扫描附近设备…")
         log("开始扫描（全量广播）")
         // 15 秒自动停止
         scanTimeoutTask?.cancel()
@@ -183,7 +183,7 @@ final class RadioManager: NSObject, ObservableObject {
         scanTimeoutTask = nil
         if central.state == .poweredOn { central.stopScan() }
         isScanning = false
-        if !isConnected && !isConnecting { statusText = "未连接" }
+        if !isConnected && !isConnecting { statusText = L10n.s("status.disconnected", "未连接") }
     }
 
     func connect(_ device: DiscoveredDevice) {
@@ -191,7 +191,7 @@ final class RadioManager: NSObject, ObservableObject {
         connectTimeoutTask?.cancel()
         isConnecting = true
         pendingConnectName = device.name
-        statusText = "正在连接 \(device.name)…"
+        statusText = L10n.formatOr("status.connecting", "正在连接 {}…", [device.name])
         log("开始连接 \(device.name)")
         peripheral = device.peripheral
         device.peripheral.delegate = self
@@ -201,7 +201,7 @@ final class RadioManager: NSObject, ObservableObject {
             guard let self, !Task.isCancelled, self.isConnecting else { return }
             if let p = self.peripheral { self.central.cancelPeripheralConnection(p) }
             self.isConnecting = false
-            self.statusText = "连接超时，请靠近对讲机后重试"
+            self.statusText = L10n.s("status.connect_timeout", "连接超时，请靠近对讲机后重试")
             self.log("连接超时")
         }
     }
@@ -213,7 +213,7 @@ final class RadioManager: NSObject, ObservableObject {
             central.cancelPeripheralConnection(p)
         }
         cleanupConnection()
-        statusText = "未连接"
+        statusText = L10n.s("status.disconnected", "未连接")
     }
 
     private func cleanupConnection() {
@@ -307,7 +307,7 @@ final class RadioManager: NSObject, ObservableObject {
                 K8FrameCodec.crcScopeDefault = crcScope
                 writeChar = w
                 activeChannel = (w == ff12Write) ? "FF12" : "5833"
-                gattSummary = "就绪(\(activeChannel))"
+                gattSummary = L10n.formatOr("status.gatt_ready", "就绪({})", [activeChannel])
                 log("探针命中 #\(index): \(profile.summary)")
                 return profile.summary
             }
@@ -368,7 +368,7 @@ final class RadioManager: NSObject, ObservableObject {
                 self.writeToken = nil
                 self.writeContinuation = nil
                 self.log("GATT 写入回调超时(2s)")
-                c2.resume(throwing: RadioError.writeFailed("写入回调超时"))
+                c2.resume(throwing: RadioError.writeFailed(L10n.s("error.write_callback_timeout", "写入回调超时")))
             }
         }
     }
@@ -450,19 +450,19 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            bluetoothStateText = "蓝牙已开启"
-            if statusText == "蓝牙不可用" || statusText == "未知" { statusText = "未连接" }
+            bluetoothStateText = L10n.s("status.ble_on", "蓝牙已开启")
+            if statusText == L10n.s("status.ble_unavailable", "蓝牙不可用") || statusText == L10n.s("status.unknown", "未知") { statusText = L10n.s("status.disconnected", "未连接") }
         case .poweredOff:
-            bluetoothStateText = "蓝牙已关闭"
-            statusText = "请开启蓝牙"
+            bluetoothStateText = L10n.s("status.ble_off", "蓝牙已关闭")
+            statusText = L10n.s("status.turn_on_bluetooth", "请开启蓝牙")
         case .unauthorized:
-            bluetoothStateText = "未授权"
-            statusText = "蓝牙权限未授予"
+            bluetoothStateText = L10n.s("status.unauthorized", "未授权")
+            statusText = L10n.s("status.ble_permission_denied", "蓝牙权限未授予")
         case .unsupported:
-            bluetoothStateText = "不支持"
-            statusText = "设备不支持蓝牙低功耗"
+            bluetoothStateText = L10n.s("status.unsupported", "不支持")
+            statusText = L10n.s("status.ble_unsupported_le", "设备不支持蓝牙低功耗")
         default:
-            bluetoothStateText = "不可用"
+            bluetoothStateText = L10n.s("status.na", "不可用")
         }
     }
 
@@ -470,7 +470,7 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         // 127 为无效 RSSI（通常表示该广播不可连接或无意义），跳过
         guard RSSI.intValue != 127, RSSI.intValue < 0 else { return }
         let advName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        let name = peripheral.name ?? advName ?? "未知设备"
+        let name = peripheral.name ?? advName ?? L10n.s("status.unknown_device", "未知设备")
         peripherals[peripheral.identifier] = peripheral
         // 诊断日志：首次看到某个广播服务集合时记录，便于排查广播是否带 FF12/FFE1
         if let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID], !services.isEmpty {
@@ -500,8 +500,8 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         isConnected = true
         connectedName = peripheral.name ?? pendingConnectName
         pendingConnectName = nil
-        statusText = "已连接，发现服务中…"
-        gattSummary = "发现服务中…"
+        statusText = L10n.s("status.discovering_services", "已连接，发现服务中…")
+        gattSummary = L10n.s("status.discovering", "发现服务中…")
         peripheral.delegate = self
         peripheral.discoverServices(nil)
         log("已连接 \(peripheral.name ?? "设备") (MTU 由系统协商)")
@@ -511,13 +511,13 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         connectTimeoutTask?.cancel()
         connectTimeoutTask = nil
         isConnecting = false
-        statusText = "连接失败: \(error?.localizedDescription ?? "未知错误")"
+        statusText = L10n.formatOr("status.connect_failed", "连接失败: {}", [error?.localizedDescription ?? L10n.s("error.unknown", "未知错误")])
         log("连接失败: \(error?.localizedDescription ?? "")")
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         cleanupConnection()
-        statusText = "连接已断开"
+        statusText = L10n.s("status.disconnected2", "连接已断开")
         connectedName = nil
         self.peripheral = nil
         log("连接已断开")
@@ -531,7 +531,7 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         let services = peripheral.services ?? []
         let list = services.map { $0.uuid.uuidString }.joined(separator: ",")
         log("发现服务: \(list.isEmpty ? "无" : list)")
-        gattSummary = "发现特征…"
+        gattSummary = L10n.s("status.discovering_chars", "发现特征…")
         characteristicsExpected = services.count
         characteristicsReceived = 0
         for s in services {
@@ -542,8 +542,8 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard let self, !Task.isCancelled, self.isConnected, !self.isReady else { return }
             self.log("GATT 未就绪: write=\(self.writeChar?.uuid.uuidString ?? "无") notify=\(self.notifyChars.map { $0.uuid.uuidString }) 服务=\(list)")
-            self.gattSummary = "未就绪(未找到写频特征)"
-            self.statusText = "未找到写频服务/特征，可能不是 UV-K10 Pro"
+            self.gattSummary = L10n.s("status.gatt_not_ready", "未就绪(未找到写频特征)")
+            self.statusText = L10n.s("status.service_not_found", "未找到写频服务/特征，可能不是 UV-K10 Pro")
         }
     }
 
@@ -595,17 +595,17 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         readyScheduled = false
         notifiedUUIDs = []
         guard let w = ff12Write ?? altWrite else {
-            gattSummary = "未找到写频特征"
+            gattSummary = L10n.s("status.gatt_not_ready", "未就绪(未找到写频特征)")
             return
         }
         writeChar = w
         activeChannel = (w == ff12Write) ? "FF12" : "5833"
         notifyChars = allNotifyChars
         if notifyChars.isEmpty {
-            gattSummary = "未找到通知特征"
+            gattSummary = L10n.s("status.gatt_not_ready", "未就绪(未找到写频特征)")
             return
         }
-        gattSummary = "启用通知(\(activeChannel))…"
+        gattSummary = L10n.formatOr("status.gatt_subscribing", "启用通知({})…", [activeChannel])
         let names = notifyChars.map { "\($0.uuid.uuidString)(n=\($0.properties.contains(.notify)),i=\($0.properties.contains(.indicate)))" }.joined(separator: ",")
         log("选择写特征 \(activeChannel) \(w.uuid.uuidString)，订阅全部通知: \(names)")
         for n in notifyChars { peripheral?.setNotifyValue(true, for: n) }
@@ -627,7 +627,7 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
         guard let w = useAlt ? altWrite : ff12Write else { return false }
         writeChar = w
         activeChannel = useAlt ? "5833" : "FF12"
-        gattSummary = "就绪(\(activeChannel))"
+        gattSummary = L10n.formatOr("status.gatt_ready", "就绪({})", [activeChannel])
         log("切换写特征 -> \(activeChannel) \(w.uuid.uuidString)（通知保持全订阅）")
         return true
     }
@@ -641,8 +641,8 @@ extension RadioManager: @preconcurrency CBCentralManagerDelegate, @preconcurrenc
             if delay > 0 { try? await Task.sleep(nanoseconds: delay) }
             guard let self, self.isConnected, !self.isReady else { return }
             self.isReady = true
-            self.statusText = "已连接"
-            self.gattSummary = "就绪(\(self.activeChannel))"
+            self.statusText = L10n.s("status.connected", "已连接")
+            self.gattSummary = L10n.formatOr("status.gatt_ready", "就绪({})", [self.activeChannel])
             self.log("GATT 通道就绪（写 \(self.activeChannel)，已订阅 \(self.notifiedUUIDs.count)/\(self.notifyChars.count) 个通知特征）")
         }
     }

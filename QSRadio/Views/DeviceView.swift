@@ -105,25 +105,25 @@ struct DeviceView: View {
                             if isJson {
                                 let r = try await RadioTransfer.importDocument(data, into: controller)
                                 NSLog("[Import(JSON)] applied=%d skipped=%d", r.applied, r.skipped)
-                                controller.addLog("导入 JSON 完成：应用 \(r.applied) 项，跳过 \(r.skipped) 项。点「写入修改」写回对讲机")
+                                controller.addLog(L10n.formatOr("device.import_json_log", "导入 JSON 完成：应用 {} 项，跳过 {} 项。点「写入修改」写回对讲机", ["\(r.applied)", "\(r.skipped)"]))
                                 let msg = r.applied > 0
                                     ? (r.skipped > 0
-                                       ? "已导入 \(r.applied) 项到缓存，\(r.skipped) 项跳过，点「写入修改」写回对讲机"
-                                       : "已导入 \(r.applied) 项到缓存，点「写入修改」写回对讲机")
-                                    : "没有可应用的数据（\(r.skipped) 项被跳过）"
+                                       ? L10n.formatOr("device.import_json_done_a", "已导入 {} 项到缓存，{} 项跳过，点「写入修改」写回对讲机", ["\(r.applied)", "\(r.skipped)"])
+                                       : L10n.formatOr("device.import_json_done_b", "已导入 {} 项到缓存，点「写入修改」写回对讲机", ["\(r.applied)"]))
+                                    : L10n.formatOr("device.import_json_nothing", "没有可应用的数据（{} 项被跳过）", ["\(r.skipped)"])
                                 app.alertMessage = msg
                             } else {
                                 let r = RadioTransfer.importQsImage(data, into: controller)
                                 NSLog("[Import(dat)] dirtyPages=%d span=%d", r.dirty, r.span)
-                                controller.addLog("导入整机备份完成：\(r.dirty) 页待写回。点「写入修改」写回对讲机")
+                                controller.addLog(L10n.formatOr("device.import_image_log", "导入整机备份完成：{} 页待写回。点「写入修改」写回对讲机", ["\(r.dirty)"]))
                                 app.alertMessage = r.dirty > 0
-                                    ? "已导入整机备份，\(r.dirty) 页待写回，点「写入修改」恢复到对讲机"
-                                    : "备份内容与当前数据一致，无需写入"
+                                    ? L10n.formatOr("device.import_image_done", "已导入整机备份，{} 页待写回，点「写入修改」恢复到对讲机", ["\(r.dirty)"])
+                                    : L10n.s("device.import_image_nochange", "备份内容与当前数据一致，无需写入")
                             }
                         } catch {
                             NSLog("[Import] 异常: %@", error.localizedDescription)
-                            controller.addLog("导入失败: \(error.localizedDescription)")
-                            app.alertMessage = "导入失败：\(error.localizedDescription)"
+                            controller.addLog(L10n.formatOr("device.import_failed_log", "导入失败: {}", [error.localizedDescription]))
+                            app.alertMessage = L10n.formatOr("device.import_failed", "导入失败：{}", [error.localizedDescription])
                         }
                     }
                 } onCancel: {
@@ -142,7 +142,7 @@ struct DeviceView: View {
                     .font(.system(size: 34))
                     .foregroundStyle(radio.isConnected ? Color.green : Color.secondary)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(radio.isConnected ? (radio.connectedName ?? "已连接") : radio.statusText)
+                    Text(radio.isConnected ? (radio.connectedName ?? L10n.s("device.connected", "已连接")) : radio.statusText)
                         .font(.headline)
                     if radio.isConnected {
                         HStack(spacing: 6) {
@@ -305,7 +305,7 @@ struct DeviceView: View {
                     exportFile = IdentifiedFile(url: url)
                 } catch { app.alertMessage = error.localizedDescription }
             } label: {
-                Label("导出整机备份 (.dat)", systemImage: "archivebox")
+                Label(L10n.s("device.export_dat", "导出整机备份 (.dat)"), systemImage: "archivebox")
             }
             .disabled(controller.isBusy || controller.store.pages.isEmpty)
 
@@ -388,7 +388,7 @@ struct DeviceView: View {
         do {
             _ = try await controller.handshake()
         } catch {
-            controller.addLog("握手失败: \(error.localizedDescription)")
+            controller.addLog(L10n.formatOr("device.handshake_failed_log", "握手失败: {}", [error.localizedDescription]))
             app.alertMessage = L10n.formatOr("device.handshake_failed", "握手失败：{}", [error.localizedDescription])
         }
     }
@@ -419,7 +419,7 @@ struct LogsView: View {
         .navigationTitle(L10n.s("settings.io_log_title", "读写日志"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(copied ? "已复制" : "复制") {
+                Button(copied ? L10n.s("common.copied", "已复制") : L10n.s("common.copy", "复制")) {
                     UIPasteboard.general.string = app.controller.logs.joined(separator: "\n")
                     copied = true
                     Task { @MainActor in

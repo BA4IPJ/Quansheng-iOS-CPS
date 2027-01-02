@@ -86,7 +86,7 @@ struct ChannelListView: View {
                             } label: {
                                 Image(systemName: showEmpty ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                             }
-                            .help(showEmpty ? "仅显示有效信道" : "显示全部信道")
+                            .help(showEmpty ? L10n.s("channel.filter_valid_only", "仅显示有效信道") : L10n.s("channel.filter_show_all", "显示全部信道"))
                             Button {
                                 addChannel()
                             } label: {
@@ -99,7 +99,7 @@ struct ChannelListView: View {
         .task {
             if !loaded && !controller.isBusy && controller.radio.isConnected {
                 do { try await controller.ensureTableLoaded("channel_list") }
-                catch { controller.addLog("读取信道失败: \(error.localizedDescription)") }
+                catch { controller.addLog(L10n.formatOr("channel.read_failed_log", "读取信道失败: {}", [error.localizedDescription])) }
             }
         }
     }
@@ -177,7 +177,7 @@ struct ChannelListView: View {
         controller.initializeChannelDefaults(idx, overwriteBasics: true)
         controller.setChannelUsed(idx, used: true)
         app.alertMessage = nil
-        controller.addLog("已新增信道 \(idx + 1)（默认 430.000MHz，静噪 2），请点击进入编辑后写入")
+        controller.addLog(L10n.formatOr("channel.added_log", "已新增信道 {}（默认 430.000MHz，静噪 2），请点击进入编辑后写入", ["\(idx + 1)"]))
     }
 }
 
@@ -258,7 +258,7 @@ struct ChannelEditView: View {
             await controller.ensureChannelPageLoaded(index)
             if controller.isChannelUninitialized(index) {
                 controller.initializeChannelDefaults(index, overwriteBasics: false)
-                controller.addLog("信道 \(index + 1) 记录未初始化，已补默认值，点保存后写回")
+                controller.addLog(L10n.formatOr("channel.init_log", "信道 {} 记录未初始化，已补默认值，点保存后写回", ["\(index + 1)"]))
             }
             controller.syncChannelFlag(index)
         }
