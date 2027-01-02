@@ -237,6 +237,78 @@ final class RadioStore: ObservableObject {
         revision &+= 1
     }
 
+    // MARK: 整机镜像（.dat/.qs，文件偏移 = 设备地址，与安卓官方导出一致）
+
+    /// schema 覆盖的镜像总大小（所有表/字段的最大结束地址）
+    func imageSpan() -> Int {
+        var maxEnd = 0
+        func eat(_ f: FieldDef) {
+            if let a = f.addr, f.type != .unknown {
+                let end = Int(a) + max(0, f.offset) + max(1, f.length)
+                maxEnd = max(maxEnd, end)
+            }
+            for c in f.children { eat(c) }
+        }
+        for key in schema.rootKeys {
+            guard let t = schema.table(key) else { continue }
+            if t.isList, let base = t.addr, let size = t.byteSize, let count = t.maxCount {
+                maxEnd = max(maxEnd, Int(base) + size * count)
+                if let flag = t.flag {
+                    maxEnd = max(maxEnd, Int(flag.addr) + flag.offset + max(flag.length, count))
+                }
+            } else if t.type != "group", let base = t.addr, let size = t.byteSize {
+                maxEnd = max(maxEnd, Int(base) + size)
+            }
+            for f in t.fields { eat(f) }
+        }
+        return maxEnd
+    }
+
+    /// 整机镜像恢复缓存：已加载页仅在内容不同时标脏；未加载页直接用镜像建页。
+    /// writablePages 中页才允许标脏（真正写回设备）。返回标脏页数。
+    @discardableResult
+    func restoreFromImage(_ image: Data, writablePages: Set<UInt32>) -> Int {
+        let count = image.count
+        var dirty = 0
+        var off = 0
+        while off < count {
+            let page = UInt32(off)
+            let take = min(RadioStore.pageSize, count - off)
+            let img = [UInt8](image[off..<off + take])
+            let writable = writablePages.contains(page)
+            if var buf = pages[page] {
+                let changed = zip(buf.prefix(take), img).contains { $0 != $1 }
+                if changed {
+                    buf.replaceSubrange(0..<take, with: img)
+                    pages[page] = buf
+                    if writable { dirtyPages.insert(page); dirty += 1 }
+                    revision &+= 1
+                }
+            } else {
+                var buf = [UInt8](repeating: 0, count: RadioStore.pageSize)
+                buf.replaceSubrange(0..<take, with: img)
+                pages[page] = buf
+                if writable { dirtyPages.insert(page); dirty += 1 }
+                revision &+= 1
+            }
+            off += take
+        }
+        objectWillChange.send()
+        return dirty
+    }
+
+    /// 把缓存序列化为整机镜像（未加载区域填 0x00，与安卓官方行为一致）
+    func exportImage(span: Int) -> Data {
+        var image = [UInt8](repeating: 0, count: max(0, span))
+        for (page, buf) in pages {
+            let off = Int(page)
+            guard off >= 0, off < image.count else { continue }
+            let take = min(RadioStore.pageSize, image.count - off)
+            image.replaceSubrange(off..<(off + take), with: buf.prefix(take))
+        }
+        return Data(image)
+    }
+
     // MARK: 字段读写
 
     func fieldValue(_ f: FieldDef, base: UInt32) -> FieldValue? {

@@ -100,16 +100,26 @@ struct DeviceView: View {
                         do {
                             let data = try Data(contentsOf: url)
                             NSLog("[Import] 读取到 %d 字节", data.count)
-                            let r = try await RadioTransfer.importDocument(data, into: controller)
-                            NSLog("[Import] applied=%d skipped=%d", r.applied, r.skipped)
-                            controller.addLog("导入完成：应用 \(r.applied) 项，跳过 \(r.skipped) 项。点「写入修改」写回对讲机")
-                            let msg = r.applied > 0
-                                ? (r.skipped > 0
-                                   ? "已导入 \(r.applied) 项到缓存，\(r.skipped) 项跳过，点「写入修改」写回对讲机"
-                                   : "已导入 \(r.applied) 项到缓存，点「写入修改」写回对讲机")
-                                : "没有可应用的数据（\(r.skipped) 项被跳过）"
-                            NSLog("[Import] 弹提示: %@", msg)
-                            app.alertMessage = msg
+                            // 自动识别：JSON 配置 / 整机镜像(.dat/.qs)
+                            let isJson = data.first == UInt8(ascii: "{") || data.first == 0xEF
+                            if isJson {
+                                let r = try await RadioTransfer.importDocument(data, into: controller)
+                                NSLog("[Import(JSON)] applied=%d skipped=%d", r.applied, r.skipped)
+                                controller.addLog("导入 JSON 完成：应用 \(r.applied) 项，跳过 \(r.skipped) 项。点「写入修改」写回对讲机")
+                                let msg = r.applied > 0
+                                    ? (r.skipped > 0
+                                       ? "已导入 \(r.applied) 项到缓存，\(r.skipped) 项跳过，点「写入修改」写回对讲机"
+                                       : "已导入 \(r.applied) 项到缓存，点「写入修改」写回对讲机")
+                                    : "没有可应用的数据（\(r.skipped) 项被跳过）"
+                                app.alertMessage = msg
+                            } else {
+                                let r = RadioTransfer.importQsImage(data, into: controller)
+                                NSLog("[Import(dat)] dirtyPages=%d span=%d", r.dirty, r.span)
+                                controller.addLog("导入整机备份完成：\(r.dirty) 页待写回。点「写入修改」写回对讲机")
+                                app.alertMessage = r.dirty > 0
+                                    ? "已导入整机备份，\(r.dirty) 页待写回，点「写入修改」恢复到对讲机"
+                                    : "备份内容与当前数据一致，无需写入"
+                            }
                         } catch {
                             NSLog("[Import] 异常: %@", error.localizedDescription)
                             controller.addLog("导入失败: \(error.localizedDescription)")
@@ -282,6 +292,20 @@ struct DeviceView: View {
                 } catch { app.alertMessage = error.localizedDescription }
             } label: {
                 Label(L10n.s("device.export_config", "导出配置"), systemImage: "square.and.arrow.up.on.square")
+            }
+            .disabled(controller.isBusy || controller.store.pages.isEmpty)
+
+            Button {
+                do {
+                    let data = RadioTransfer.exportQsImage(controller: controller)
+                    let stamp = DeviceView.filenameStamp.string(from: Date())
+                    let url = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("UV-K10Pro-\(stamp).dat")
+                    try data.write(to: url)
+                    exportFile = IdentifiedFile(url: url)
+                } catch { app.alertMessage = error.localizedDescription }
+            } label: {
+                Label("导出整机备份 (.dat)", systemImage: "archivebox")
             }
             .disabled(controller.isBusy || controller.store.pages.isEmpty)
 
